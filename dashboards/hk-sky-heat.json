@@ -1,0 +1,1665 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "hk-sky-heat"
+  },
+  "spec": {
+    "annotations": [
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "builtIn": true,
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations \u0026 Alerts",
+          "query": {
+            "datasource": {
+              "name": "-- Grafana --"
+            },
+            "group": "grafana",
+            "kind": "DataQuery",
+            "spec": {},
+            "version": "v0"
+          }
+        }
+      }
+    ],
+    "cursorSync": "Off",
+    "description": "Mong Kok and Yau Ma Tei at 1 m: how much sky every metre of street sees, computed from LandsD's 3D buildings, the shadows when Landsat 8 passed at 10:52 on 30 September 2026, and the surface temperature it measured. On hard ground, the streets that see least sky ran some 2 °C cooler.",
+    "editable": true,
+    "elements": {
+      "card-canyon": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdb"
+                      },
+                      "group": "motherduck-duckdb-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": 1,
+                        "rawQuery": true,
+                        "rawSql": "SELECT avg(lst_c) AS \"Least sky\" FROM (SELECT *, ntile(4) OVER (ORDER BY svf_street) AS q FROM 'http://feeds/datasets/hk-sky-heat/pixels.parquet'\n        WHERE ndvi \u003c 0.25 AND svf_street IS NOT NULL) WHERE q = 1"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Hard ground (NDVI under 0.25): the quarter of pixels whose streets see least sky, their mean surface temperature.",
+          "id": 4,
+          "links": [],
+          "title": "Deep street canyons",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "#6BAED6",
+                    "mode": "fixed"
+                  },
+                  "decimals": 1,
+                  "unit": "celsius"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              }
+            },
+            "version": ""
+          }
+        }
+      },
+      "card-instant": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "WITH now AS (\n  SELECT hhmm, local FROM $instants\n  WHERE time \u003c CAST(replace(replace(${t1:sqlstring}, 'T', ' '), 'Z', '') AS TIMESTAMP)\n  ORDER BY time DESC LIMIT 1\n)\nSELECT i.local || ' · sun ' || i.sun_alt || '° up' AS instant FROM $instants i JOIN now USING (hhmm)"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "The instant the map's sun and shade show.",
+          "id": 10,
+          "links": [],
+          "title": "Sun and shade at",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "text",
+                    "mode": "fixed"
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "/.*/",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value",
+                "wideLayout": true
+              }
+            },
+            "version": ""
+          }
+        }
+      },
+      "card-median": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdb"
+                      },
+                      "group": "motherduck-duckdb-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": 1,
+                        "rawQuery": true,
+                        "rawSql": "SELECT median(lst_c) AS \"Median surface\" FROM 'http://feeds/datasets/hk-sky-heat/pixels.parquet'"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "The median surface temperature of the area's land pixels, Landsat 8, 30 September 2026, 10:52.",
+          "id": 3,
+          "links": [],
+          "title": "Surface, 10:52",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "text",
+                    "mode": "fixed"
+                  },
+                  "decimals": 1,
+                  "unit": "celsius"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              }
+            },
+            "version": ""
+          }
+        }
+      },
+      "card-open": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdb"
+                      },
+                      "group": "motherduck-duckdb-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "editorMode": "code",
+                        "format": 1,
+                        "rawQuery": true,
+                        "rawSql": "SELECT avg(lst_c) AS \"Most sky\" FROM (SELECT *, ntile(4) OVER (ORDER BY svf_street) AS q FROM 'http://feeds/datasets/hk-sky-heat/pixels.parquet'\n        WHERE ndvi \u003c 0.25 AND svf_street IS NOT NULL) WHERE q = 4"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Hard ground (NDVI under 0.25): the quarter of pixels whose streets see most sky, their mean surface temperature.",
+          "id": 5,
+          "links": [],
+          "title": "Open hard ground",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "#ED6925",
+                    "mode": "fixed"
+                  },
+                  "decimals": 1,
+                  "unit": "celsius"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              }
+            },
+            "version": ""
+          }
+        }
+      },
+      "card-shade": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "WITH now AS (\n  SELECT hhmm, local FROM $instants\n  WHERE time \u003c CAST(replace(replace(${t1:sqlstring}, 'T', ' '), 'Z', '') AS TIMESTAMP)\n  ORDER BY time DESC LIMIT 1\n)\nSELECT street_shade AS \"In shade\" FROM $instants JOIN now USING (hhmm)"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "The share of the area's streets in a building's shadow at the instant the Time Brush shows.",
+          "id": 6,
+          "links": [],
+          "title": "Streets in shade",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "text",
+                    "mode": "fixed"
+                  },
+                  "decimals": 0,
+                  "unit": "percent"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "value",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value_and_name",
+                "wideLayout": true
+              }
+            },
+            "version": ""
+          }
+        }
+      },
+      "panel-about": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 8,
+          "links": [],
+          "title": "",
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false,
+                  "showMiniMap": false
+                },
+                "content": "## About the data\n\n**The sky the streets see** is the sky view factor: the share of the sky dome a person 1.1 m above the street sees, 0 at the\nbottom of a well, 1 in an open field. It is computed here at every metre of Mong Kok and Yau Ma Tei from the highest\nobstruction in 72 directions out to 300 m, over a 1 m surface model: LandsD's **3D Spatial Data** (the buildings of Hong Kong\nas Cesium 3D Tiles), rasterised roof by roof, on LandsD's 5 m terrain. Trees are not in it.\n\n**Sun or shade** is the same model's shadows on 30 September 2026, every hour from 07:00 to 17:00 and at 10:52 (the sun 58° up, from\nthe south-east), the moment **Landsat 8** passed. A building takes the colour of its roof: its sky view, the temperature over it, or\nwhether most of it was in shade. Its **surface temperature** (Collection 2 Level 2, thermal band 10, measured at 100 m and delivered at\n30 m) is the temperature of whatever is on top: roofs, roads, trees, water. NDVI from the same scene tells green from hard.\n\nThe two scales do not meet at the street: a Landsat pixel holds some 900 m² of roofs, streets and trees. The chart compares the\nmean sky view of each pixel's open ground with its temperature; it shows how the two go together at 10:52, not what one street\nfeels like, and not the air.\n\nData: Lands Department, HKSAR Government (3D Spatial Data, 5 m DTM); Landsat 8, courtesy of the U.S. Geological Survey, via\nMicrosoft's Planetary Computer. Built by `datasets/hk-sky-heat/build.sh`; the map, the brush and the scatter read it in your browser (Chaski).",
+                "mode": "markdown"
+              }
+            },
+            "version": ""
+          }
+        }
+      },
+      "panel-brush": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "-- The shade of the streets at each instant (the hour from 10:00 holds both 10:00 and 10:52: its bar is their mean).\nSELECT time, street_shade AS \"Streets in shade\" FROM $instants ORDER BY time"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "30 September 2026, 07:00 to 17:00 in Hong Kong: the share of the area's streets in a building's shadow at each instant. Step it hour by hour or press play: the map's sun and shade follow (the hour from 10:00 shows 10:52, when Landsat passed). The surface temperature is Landsat's, at 10:52 only.",
+          "id": 9,
+          "links": [],
+          "title": "The day, hour by hour",
+          "vizConfig": {
+            "group": "ubica-timebrush-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "#6BAED6",
+                    "mode": "fixed"
+                  },
+                  "custom": {
+                    "aggregation": "mean",
+                    "context": false,
+                    "drawStyle": "bars",
+                    "hideFrom": {
+                      "legend": false,
+                      "tooltip": false,
+                      "viz": false
+                    }
+                  },
+                  "decimals": 0,
+                  "unit": "percent"
+                },
+                "overrides": []
+              },
+              "options": {
+                "accentColor": "",
+                "backgroundColor": "",
+                "backgroundTransparency": 90,
+                "barColor": "",
+                "barsColor": "series",
+                "bucket": "1h",
+                "cursorColor": "",
+                "cursorFollow": true,
+                "cursorPublish": true,
+                "density": "comfortable",
+                "domain": "data",
+                "followLatest": false,
+                "hatchGaps": true,
+                "hoverTooltip": true,
+                "instantVariable": "",
+                "loop": true,
+                "mosaicColumn": "",
+                "mosaicSelection": "",
+                "output": "variables",
+                "outsideOpacity": 30,
+                "pinned": "never",
+                "pinnedControls": "all",
+                "pinnedHeight": 52,
+                "pinnedPosition": "top",
+                "pinnedStyle": "solid",
+                "playMotion": "steps",
+                "publishIntervalMs": 1500,
+                "publishWhileDragging": false,
+                "publishWhilePlaying": true,
+                "scale": "linear",
+                "selection": "range",
+                "showAxis": true,
+                "showHistogram": true,
+                "showPickers": true,
+                "showReadout": true,
+                "snap": true,
+                "snapTo": "buckets",
+                "stepMs": 1400,
+                "stickyOffset": 0,
+                "valueGuides": false,
+                "variables": {
+                  "from": "t0",
+                  "to": "t1"
+                },
+                "viewVariables": {
+                  "bucket": "",
+                  "from": "",
+                  "to": ""
+                },
+                "windowMode": "interval",
+                "zoomToExternal": false
+              }
+            },
+            "version": "1.6.0"
+          }
+        }
+      },
+      "panel-chart": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Every Landsat pixel (30 m): the sky its streets see, from the 1 m model, against its surface temperature at 10:52. Hard ground (NDVI under 0.25) in orange, green ground in green, the rest grey; the yellow line is hard ground's trend. Drag a box: the map outlines those pixels in yellow; click outside it to clear.",
+          "id": 7,
+          "links": [],
+          "title": "More sky, hotter ground: brush to pick pixels",
+          "vizConfig": {
+            "group": "ubica-chaski-mosaic-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "preaggregate": true,
+                "reads": "",
+                "spec": "params:\n  pick: { select: crossfilter }\nvconcat:\n  - plot:\n      - mark: dot\n        data: { from: pixels, filterBy: $pick }\n        x: svf_street\n        y: lst_c\n        fill: ground\n        r: 2.2\n        fillOpacity: 0.75\n        stroke: none\n      - mark: regressionY\n        data: { from: pixels, filter: \"ground = 'Hard'\" }\n        x: svf_street\n        y: lst_c\n        stroke: '#F7D13D'\n      - select: intervalXY\n        as: $pick\n    xDomain: [0, 1]\n    yDomain: [35, 52]\n    colorDomain: [Hard, Green, Mixed]\n    colorRange: ['#ED6925', '#41AB5D', '#8A8A8A']\n    xLabel: Sky the streets see (sky view factor) →\n    yLabel: ↑ Surface °C at 10:52\n    marginLeft: 44\n    height: 300\n",
+                "variables": "- param: pick\n  column: [svf_street, lst_c]\n  from: [svf_lo, lst_lo]\n  to: [svf_hi, lst_hi]\n"
+              }
+            },
+            "version": "2.5.0"
+          }
+        }
+      },
+      "panel-legend": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "The classes of the three rasters, as the tile server paints them.",
+          "id": 2,
+          "links": [],
+          "title": "Legend",
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false,
+                  "showMiniMap": false
+                },
+                "content": "\u003cdiv style=\"font-size:13px;line-height:1.5\"\u003e\u003cb\u003eSky view\u003c/b\u003e (0 = no sky, 1 = open sky)\u003cbr/\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#08306B;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e\u003c 0.2\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#08519C;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e0.2–0.3\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#2171B5;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e0.3–0.4\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#4292C6;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e0.4–0.5\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#6BAED6;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e0.5–0.6\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#9ECAE1;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e0.6–0.7\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#C6DBEF;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e0.7–0.85\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#F2F8FF;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e≥ 0.85\u003c/span\u003e\u003cbr/\u003e\u003cb\u003eSun or shade\u003c/b\u003e at the hour picked\u003cbr/\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#F6E7B0;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003eStreet in sun\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#2A3A5C;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003eStreet in shade\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#8E8A80;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003eRoof in sun\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#3E4250;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003eRoof in shade\u003c/span\u003e\u003cbr/\u003e\u003cb\u003eSurface temperature\u003c/b\u003e (Landsat 8, °C)\u003cbr/\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#000004;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e\u003c 37\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#1B0C41;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e37–38\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#4A0C6B;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e38–39\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#781C6D;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e39–40\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#A52C60;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e40–41\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#CF4446;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e41–42\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#ED6925;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e42–43\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#FB9B06;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e43–44\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#F7D13D;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e44–46\u003c/span\u003e\u003cspan style=\"display:inline-flex;align-items:center;margin:2px 10px 2px 0\"\u003e\u003cspan style=\"width:14px;height:14px;border-radius:3px;background:#FCFFA4;border:1px solid #555;margin-right:5px\"\u003e\u003c/span\u003e≥ 46 °C\u003c/span\u003e\u003cbr/\u003e\u003cspan style=\"color:#aaa\"\u003eBuildings take the colour of their roof.\u003c/span\u003e\u003c/div\u003e",
+                "mode": "html"
+              }
+            },
+            "version": ""
+          }
+        }
+      },
+      "panel-map": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "-- The buildings, painted like the ground: their roof's sky view, the temperature Landsat measured over them, or whether\n-- most of the roof was in shade at the instant the Time Brush shows.\nWITH now AS (\n  SELECT hhmm, local FROM $instants\n  WHERE time \u003c CAST(replace(replace(${t1:sqlstring}, 'T', ' '), 'Z', '') AS TIMESTAMP)\n  ORDER BY time DESC LIMIT 1\n)\nSELECT b.geometry, b.height_m, CASE $raster WHEN 'svf' THEN CASE WHEN b.roof_svf IS NULL THEN 'No value' WHEN b.roof_svf \u003c 0.2 THEN '\u003c 0.2' WHEN b.roof_svf \u003c 0.3 THEN '0.2–0.3' WHEN b.roof_svf \u003c 0.4 THEN '0.3–0.4' WHEN b.roof_svf \u003c 0.5 THEN '0.4–0.5' WHEN b.roof_svf \u003c 0.6 THEN '0.5–0.6' WHEN b.roof_svf \u003c 0.7 THEN '0.6–0.7' WHEN b.roof_svf \u003c 0.85 THEN '0.7–0.85' ELSE '≥ 0.85' END\n  WHEN 'lst' THEN CASE WHEN b.roof_lst IS NULL THEN 'No value' WHEN b.roof_lst \u003c 37 THEN '\u003c 37 °C' WHEN b.roof_lst \u003c 38 THEN '37–38 °C' WHEN b.roof_lst \u003c 39 THEN '38–39 °C' WHEN b.roof_lst \u003c 40 THEN '39–40 °C' WHEN b.roof_lst \u003c 41 THEN '40–41 °C' WHEN b.roof_lst \u003c 42 THEN '41–42 °C' WHEN b.roof_lst \u003c 43 THEN '42–43 °C' WHEN b.roof_lst \u003c 44 THEN '43–44 °C' WHEN b.roof_lst \u003c 46 THEN '44–46 °C' ELSE '≥ 46 °C' END\n  ELSE CASE WHEN (CASE (SELECT hhmm FROM now) WHEN '0700' THEN b.shade_0700 WHEN '0800' THEN b.shade_0800 WHEN '0900' THEN b.shade_0900 WHEN '1000' THEN b.shade_1000 WHEN '1052' THEN b.shade_1052 WHEN '1100' THEN b.shade_1100 WHEN '1200' THEN b.shade_1200 WHEN '1300' THEN b.shade_1300 WHEN '1400' THEN b.shade_1400 WHEN '1500' THEN b.shade_1500 WHEN '1600' THEN b.shade_1600 WHEN '1700' THEN b.shade_1700 END) \u003e 0.5\n            THEN 'Roof in shade' ELSE 'Roof in sun' END END AS paint,\n       round(b.roof_svf, 2) AS roof_sky_view, round(b.roof_lst, 1) AS roof_surface_c\nFROM $bldgs b"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "-- The ground at 1 m (Landsat: 30 m), painted by Pacha's tile server from the colour table the file carries; the shade of\n-- the instant the Time Brush shows.\nWITH now AS (\n  SELECT hhmm, local FROM $instants\n  WHERE time \u003c CAST(replace(replace(${t1:sqlstring}, 'T', ' '), 'Z', '') AS TIMESTAMP)\n  ORDER BY time DESC LIMIT 1\n)\nSELECT 'http://feeds/datasets/hk-sky-heat/pintado-' || CASE $raster WHEN 'shade' THEN 'shade-' || (SELECT hhmm FROM now) ELSE $raster END || '.tif' AS raster_url"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "B"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "-- Over the sky view or the temperature, the shade of the instant the Time Brush shows, as a dark veil: the brush\n-- moves the shadows whatever the ground shows. None under Sun or shade, which draws it itself.\nWITH now AS (\n  SELECT hhmm, local FROM $instants\n  WHERE time \u003c CAST(replace(replace(${t1:sqlstring}, 'T', ' '), 'Z', '') AS TIMESTAMP)\n  ORDER BY time DESC LIMIT 1\n)\nSELECT 'http://feeds/datasets/hk-sky-heat/pintado-veil-' || (SELECT hhmm FROM now) || '.tif' AS raster_url WHERE $raster \u003c\u003e 'shade'"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "D"
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "-- The Landsat pixels the scatter's box holds (svf_lo..svf_hi, lst_lo..lst_hi, written by its brush), as their 30 m\n-- squares; none until a box is drawn.\nSELECT geometry, round(lst_c, 1) AS surface_c, round(svf_street, 2) AS street_sky_view, round(ndvi, 2) AS ndvi, ground\nFROM $pixels\nWHERE ${svf_lo:sqlstring} \u003c\u003e ''\n  AND svf_street BETWEEN TRY_CAST(${svf_lo:sqlstring} AS DOUBLE) AND TRY_CAST(${svf_hi:sqlstring} AS DOUBLE)\n  AND lst_c BETWEEN TRY_CAST(${lst_lo:sqlstring} AS DOUBLE) AND TRY_CAST(${lst_hi:sqlstring} AS DOUBLE)"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "C"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "The ground of Mong Kok and Yau Ma Tei and every building, painted with what is picked above: how much sky each metre sees (sky view factor, from LandsD's 3D buildings), sun or shade at the hour the Time Brush shows (30 September 2026), or the temperature Landsat 8 measured on the surface at 10:52 (30 m). The Time Brush moves the shade over any of them. Draw a box on the scatter to outline its Landsat pixels in yellow.",
+          "id": 1,
+          "links": [],
+          "title": "Mong Kok and Yau Ma Tei at 1 m",
+          "vizConfig": {
+            "group": "ubica-keplerplus-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "alerts": {
+                  "show": false
+                },
+                "basemap": "openfreemap-dark",
+                "clickArea": false,
+                "clickAreaSizeMetres": 6000,
+                "clickConfirm": false,
+                "dayNight": "off",
+                "dayNightSun": false,
+                "dimUnselected": false,
+                "floors": {
+                  "defaultFloor": "",
+                  "enabled": false,
+                  "field": "",
+                  "variable": ""
+                },
+                "followGrafanaTheme": false,
+                "grafanaAnnotations": "show",
+                "haloStyle": "auto",
+                "hoverMaxAgeSeconds": 60,
+                "hoverPublishSpike": true,
+                "hoverSync": true,
+                "liveFollow": true,
+                "liveIntervalMs": 1000,
+                "mapConfig": {
+                  "config": {
+                    "mapState": {
+                      "bearing": -18,
+                      "dragRotate": true,
+                      "globe": {
+                        "config": {
+                          "adminLines": true,
+                          "adminLinesColor": [
+                            40,
+                            63,
+                            93
+                          ],
+                          "atmosphere": true,
+                          "azimuth": false,
+                          "azimuthAngle": 45,
+                          "backgroundColor": [
+                            4,
+                            9,
+                            17
+                          ],
+                          "basemap": true,
+                          "hugeHalo": true,
+                          "hugeHaloOpacity": 0.2,
+                          "hugeHaloRadius": 3.5,
+                          "labels": false,
+                          "labelsColor": [
+                            114.75,
+                            114.75,
+                            114.75
+                          ],
+                          "stars": true,
+                          "surface": true,
+                          "surfaceColor": [
+                            9,
+                            16,
+                            29
+                          ],
+                          "terminator": true,
+                          "terminatorOpacity": 0.35,
+                          "water": true,
+                          "waterColor": [
+                            17,
+                            35,
+                            48
+                          ]
+                        },
+                        "enabled": false
+                      },
+                      "isSplit": false,
+                      "isViewportSynced": true,
+                      "isZoomLocked": false,
+                      "latitude": 22.3138,
+                      "longitude": 114.1712,
+                      "mapSplitMode": "SINGLE_MAP",
+                      "mapViewMode": "MODE_3D",
+                      "maxPitch": 85,
+                      "pitch": 52,
+                      "splitMapViewports": [],
+                      "swipeComparePercentage": 50,
+                      "zoom": 15.55
+                    },
+                    "mapStyle": {
+                      "backgroundColor": [
+                        0,
+                        0,
+                        0
+                      ],
+                      "mapStyles": {},
+                      "styleType": "openfreemap-dark",
+                      "threeDBuildingColor": [
+                        15,
+                        15,
+                        15
+                      ],
+                      "topLayerGroups": {
+                        "label": true,
+                        "poi": false,
+                        "road": false
+                      },
+                      "visibleLayerGroups": {
+                        "3d building": false,
+                        "border": false,
+                        "building": false,
+                        "buildingShadows": false,
+                        "dayNightStyles": false,
+                        "label": true,
+                        "land": true,
+                        "poi": false,
+                        "relief": false,
+                        "road": false,
+                        "streetLights": false,
+                        "water": true
+                      }
+                    },
+                    "uiState": {
+                      "locale": "en",
+                      "mapControls": {
+                        "cameraBookmarks": {
+                          "settings": {
+                            "contentHeight": -1,
+                            "position": {
+                              "anchorX": "right",
+                              "anchorY": "top",
+                              "x": 60,
+                              "y": 20
+                            }
+                          },
+                          "show": false
+                        },
+                        "chart": {
+                          "active": false
+                        },
+                        "mapInfo": {
+                          "active": true,
+                          "show": true
+                        },
+                        "mapLegend": {
+                          "active": true
+                        }
+                      },
+                      "theme": "dark"
+                    },
+                    "visState": {
+                      "animationConfig": {
+                        "speed": 1
+                      },
+                      "annotations": [],
+                      "editor": {
+                        "features": [],
+                        "visible": true
+                      },
+                      "effects": [],
+                      "filters": [],
+                      "groupBys": [],
+                      "interactionConfig": {
+                        "annotation": {
+                          "enabled": false
+                        },
+                        "brush": {
+                          "enabled": false,
+                          "size": 2.5
+                        },
+                        "coordinate": {
+                          "enabled": false
+                        },
+                        "geocoder": {
+                          "color": [
+                            255,
+                            0,
+                            0
+                          ],
+                          "enabled": false,
+                          "limitSearch": false
+                        },
+                        "legend": {
+                          "enabled": true,
+                          "hideInvisibleLayers": true
+                        },
+                        "tooltip": {
+                          "compareMode": false,
+                          "compareType": "absolute",
+                          "enabled": true,
+                          "fieldsToShow": {
+                            "grafana-A": [
+                              {
+                                "name": "height_m"
+                              },
+                              {
+                                "name": "paint"
+                              },
+                              {
+                                "name": "roof_sky_view"
+                              },
+                              {
+                                "name": "roof_surface_c"
+                              }
+                            ],
+                            "grafana-C": [
+                              {
+                                "name": "surface_c"
+                              },
+                              {
+                                "name": "street_sky_view"
+                              },
+                              {
+                                "name": "ndvi"
+                              },
+                              {
+                                "name": "ground"
+                              }
+                            ]
+                          }
+                        },
+                        "zoomOpacity": {
+                          "controllers": [],
+                          "enabled": false
+                        }
+                      },
+                      "joins": [],
+                      "layerBlending": "normal",
+                      "layerOrder": [
+                        "pixels",
+                        "buildings",
+                        "veil",
+                        "ground"
+                      ],
+                      "layers": [
+                        {
+                          "config": {
+                            "color": [
+                              255,
+                              230,
+                              0
+                            ],
+                            "columnMode": "geojson",
+                            "columns": {
+                              "geojson": "_geojson"
+                            },
+                            "dataId": "grafana-C",
+                            "hidden": false,
+                            "highlightColor": [
+                              252,
+                              242,
+                              26,
+                              255
+                            ],
+                            "isVisible": true,
+                            "label": "Landsat pixels in the scatter's box",
+                            "textLabel": [],
+                            "visConfig": {
+                              "allowHover": true,
+                              "enable3d": false,
+                              "filled": true,
+                              "opacity": 0.18,
+                              "strokeColor": [
+                                255,
+                                230,
+                                0
+                              ],
+                              "strokeOpacity": 1,
+                              "stroked": true,
+                              "thickness": 2.5
+                            }
+                          },
+                          "id": "pixels",
+                          "type": "geojson",
+                          "visualChannels": {}
+                        },
+                        {
+                          "config": {
+                            "color": [
+                              196,
+                              200,
+                              208
+                            ],
+                            "columnMode": "geojson",
+                            "columns": {
+                              "geojson": "_geojson"
+                            },
+                            "dataId": "grafana-A",
+                            "hidden": false,
+                            "highlightColor": [
+                              252,
+                              242,
+                              26,
+                              255
+                            ],
+                            "isVisible": true,
+                            "label": "Buildings (LandsD 3D Spatial Data)",
+                            "textLabel": [],
+                            "visConfig": {
+                              "colorRange": {
+                                "category": "Custom",
+                                "colorMap": [
+                                  [
+                                    "\u003c 0.2",
+                                    "#08306B"
+                                  ],
+                                  [
+                                    "0.2–0.3",
+                                    "#08519C"
+                                  ],
+                                  [
+                                    "0.3–0.4",
+                                    "#2171B5"
+                                  ],
+                                  [
+                                    "0.4–0.5",
+                                    "#4292C6"
+                                  ],
+                                  [
+                                    "0.5–0.6",
+                                    "#6BAED6"
+                                  ],
+                                  [
+                                    "0.6–0.7",
+                                    "#9ECAE1"
+                                  ],
+                                  [
+                                    "0.7–0.85",
+                                    "#C6DBEF"
+                                  ],
+                                  [
+                                    "≥ 0.85",
+                                    "#F2F8FF"
+                                  ],
+                                  [
+                                    "Roof in sun",
+                                    "#E9D8A6"
+                                  ],
+                                  [
+                                    "Roof in shade",
+                                    "#3E4250"
+                                  ],
+                                  [
+                                    "\u003c 37 °C",
+                                    "#000004"
+                                  ],
+                                  [
+                                    "37–38 °C",
+                                    "#1B0C41"
+                                  ],
+                                  [
+                                    "38–39 °C",
+                                    "#4A0C6B"
+                                  ],
+                                  [
+                                    "39–40 °C",
+                                    "#781C6D"
+                                  ],
+                                  [
+                                    "40–41 °C",
+                                    "#A52C60"
+                                  ],
+                                  [
+                                    "41–42 °C",
+                                    "#CF4446"
+                                  ],
+                                  [
+                                    "42–43 °C",
+                                    "#ED6925"
+                                  ],
+                                  [
+                                    "43–44 °C",
+                                    "#FB9B06"
+                                  ],
+                                  [
+                                    "44–46 °C",
+                                    "#F7D13D"
+                                  ],
+                                  [
+                                    "≥ 46 °C",
+                                    "#FCFFA4"
+                                  ],
+                                  [
+                                    "No value",
+                                    "#9AA0AA"
+                                  ]
+                                ],
+                                "colors": [
+                                  "#08306B",
+                                  "#08519C",
+                                  "#2171B5",
+                                  "#4292C6",
+                                  "#6BAED6",
+                                  "#9ECAE1",
+                                  "#C6DBEF",
+                                  "#F2F8FF",
+                                  "#E9D8A6",
+                                  "#3E4250",
+                                  "#000004",
+                                  "#1B0C41",
+                                  "#4A0C6B",
+                                  "#781C6D",
+                                  "#A52C60",
+                                  "#CF4446",
+                                  "#ED6925",
+                                  "#FB9B06",
+                                  "#F7D13D",
+                                  "#FCFFA4",
+                                  "#9AA0AA"
+                                ],
+                                "name": "Painted",
+                                "type": "custom"
+                              },
+                              "elevationScale": 1,
+                              "enable3d": true,
+                              "filled": true,
+                              "fixedHeight": true,
+                              "heightRange": [
+                                0,
+                                500
+                              ],
+                              "opacity": 0.92,
+                              "stroked": false,
+                              "thickness": 0.5,
+                              "wireframe": false
+                            }
+                          },
+                          "id": "buildings",
+                          "type": "geojson",
+                          "visualChannels": {
+                            "colorField": {
+                              "name": "paint",
+                              "type": "string"
+                            },
+                            "colorScale": "customOrdinal",
+                            "heightField": {
+                              "name": "height_m",
+                              "type": "real"
+                            },
+                            "heightScale": "linear"
+                          }
+                        },
+                        {
+                          "config": {
+                            "color": [
+                              10,
+                              14,
+                              30
+                            ],
+                            "columns": {},
+                            "dataId": "grafana-D-raster",
+                            "hidden": false,
+                            "isVisible": true,
+                            "label": "Shade at the hour picked",
+                            "textLabel": [],
+                            "visConfig": {
+                              "opacity": 0.55
+                            }
+                          },
+                          "id": "veil",
+                          "type": "cogPainted",
+                          "visualChannels": {}
+                        },
+                        {
+                          "config": {
+                            "color": [
+                              246,
+                              209,
+                              138
+                            ],
+                            "columns": {},
+                            "dataId": "grafana-B-raster",
+                            "hidden": false,
+                            "isVisible": true,
+                            "label": "Ground (the raster picked)",
+                            "textLabel": [],
+                            "visConfig": {
+                              "opacity": 0.95
+                            }
+                          },
+                          "id": "ground",
+                          "type": "cogPainted",
+                          "visualChannels": {}
+                        }
+                      ],
+                      "overlayBlending": "normal",
+                      "splitMaps": []
+                    }
+                  },
+                  "version": "v1"
+                },
+                "maxZoom": 22,
+                "mosaicArea": false,
+                "mosaicSelection": "",
+                "mosaicViewport": false,
+                "peerTimeSync": false,
+                "places": {},
+                "publishIntervalMs": 1500,
+                "publishWhilePlaying": false,
+                "rasterBands": "",
+                "rasterColormap": "",
+                "rasterPainted": true,
+                "rasterServerUrl": "/titiler",
+                "showSidePanel": false,
+                "timeSync": "off",
+                "variableMappings": []
+              }
+            },
+            "version": "1.6.0"
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "GridLayout",
+      "spec": {
+        "items": [
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-brush"
+              },
+              "height": 4,
+              "width": 24,
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-map"
+              },
+              "height": 22,
+              "width": 16,
+              "x": 0,
+              "y": 4
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-legend"
+              },
+              "height": 8,
+              "width": 8,
+              "x": 16,
+              "y": 4
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "card-instant"
+              },
+              "height": 3,
+              "width": 8,
+              "x": 16,
+              "y": 12
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "card-shade"
+              },
+              "height": 3,
+              "width": 4,
+              "x": 16,
+              "y": 15
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "card-median"
+              },
+              "height": 3,
+              "width": 4,
+              "x": 20,
+              "y": 15
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "card-canyon"
+              },
+              "height": 4,
+              "width": 4,
+              "x": 16,
+              "y": 18
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "card-open"
+              },
+              "height": 4,
+              "width": 4,
+              "x": 20,
+              "y": 18
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-chart"
+              },
+              "height": 12,
+              "width": 12,
+              "x": 0,
+              "y": 26
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-about"
+              },
+              "height": 12,
+              "width": 12,
+              "x": 12,
+              "y": 26
+            }
+          }
+        ]
+      }
+    },
+    "links": [],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "buildings",
+      "chaski",
+      "city",
+      "duckdb",
+      "kepler",
+      "mosaic",
+      "plus",
+      "satellite"
+    ],
+    "timeSettings": {
+      "autoRefresh": "",
+      "autoRefreshIntervals": [
+        "5m",
+        "15m",
+        "1h"
+      ],
+      "fiscalYearStartMonth": 0,
+      "from": "2026-09-29T23:00:00.000Z",
+      "hideTimepicker": true,
+      "timezone": "Asia/Hong_Kong",
+      "to": "2026-09-30T10:00:00.000Z"
+    },
+    "title": "Hong Kong: the sky the streets see, and the heat of the ground",
+    "variables": [
+      {
+        "kind": "CustomVariable",
+        "spec": {
+          "allowCustomValue": false,
+          "current": {
+            "text": "Sky view",
+            "value": "svf"
+          },
+          "description": "The raster painted on the ground.",
+          "hide": "dontHide",
+          "includeAll": false,
+          "label": "Ground",
+          "multi": false,
+          "name": "raster",
+          "options": [],
+          "query": "Sky view : svf, Sun or shade : shade, Surface temperature (Landsat) : lst",
+          "skipUrlSync": false,
+          "valuesFormat": "csv"
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "2026-09-30T02:00:00.000Z",
+            "value": "2026-09-30T02:00:00.000Z"
+          },
+          "hide": "hideVariable",
+          "label": "t0",
+          "name": "t0",
+          "query": "2026-09-30T02:00:00.000Z",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "2026-09-30T03:00:00.000Z",
+            "value": "2026-09-30T03:00:00.000Z"
+          },
+          "hide": "hideVariable",
+          "label": "t1",
+          "name": "t1",
+          "query": "2026-09-30T03:00:00.000Z",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "label": "svf_lo",
+          "name": "svf_lo",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "label": "svf_hi",
+          "name": "svf_hi",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "label": "lst_lo",
+          "name": "lst_lo",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "label": "lst_hi",
+          "name": "lst_hi",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "includeAll": false,
+          "multi": false,
+          "name": "bldgs",
+          "options": [],
+          "query": {
+            "datasource": {
+              "name": "duckdbwasm"
+            },
+            "group": "ubica-chaski-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "kind": "dataset",
+              "name": "bldgs",
+              "refId": "bldgs",
+              "source": {
+                "datasource": {
+                  "type": "motherduck-duckdb-datasource",
+                  "uid": "duckdb"
+                },
+                "query": {
+                  "datasource": {
+                    "type": "motherduck-duckdb-datasource",
+                    "uid": "duckdb"
+                  },
+                  "editorMode": "code",
+                  "format": 1,
+                  "rawQuery": true,
+                  "rawSql": "-- Server side: LandsD's buildings as the 1 m surface model has them (datasets/hk-sky-heat/paint.py), with their roof's\n-- sky view, Landsat's temperature over them at 10:52 and the share of each roof in shade at every hour.\nSELECT ST_AsGeoJSON(ST_GeomFromText(wkt))::VARCHAR AS geometry, height_m, roof_svf, roof_lst, shade_0700, shade_0800, shade_0900, shade_1000, shade_1052, shade_1100, shade_1200, shade_1300, shade_1400, shade_1500, shade_1600, shade_1700\nFROM 'http://feeds/datasets/hk-sky-heat/buildings.parquet'",
+                  "refId": "bldgs"
+                },
+                "type": "datasource"
+              }
+            },
+            "version": "v0"
+          },
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "includeAll": false,
+          "multi": false,
+          "name": "pixels",
+          "options": [],
+          "query": {
+            "datasource": {
+              "name": "duckdbwasm"
+            },
+            "group": "ubica-chaski-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "kind": "dataset",
+              "name": "pixels",
+              "refId": "pixels",
+              "source": {
+                "datasource": {
+                  "type": "motherduck-duckdb-datasource",
+                  "uid": "duckdb"
+                },
+                "query": {
+                  "datasource": {
+                    "type": "motherduck-duckdb-datasource",
+                    "uid": "duckdb"
+                  },
+                  "editorMode": "code",
+                  "format": 1,
+                  "rawQuery": true,
+                  "rawSql": "-- Server side: every Landsat pixel of the area (30 m, datasets/hk-sky-heat/cells.py): its surface temperature at 10:52,\n-- NDVI, what its 900 m² hold, and its square. ground: hard (NDVI under 0.25), green (0.4 and over) or mixed.\nSELECT px, round(lst_c, 2) AS lst_c, round(ndvi, 3) AS ndvi, round(svf_street, 3) AS svf_street, round(bld_share, 3) AS bld_share,\n       round(shade_street, 3) AS shade_street, longitude, latitude, geometry,\n       CASE WHEN ndvi \u003c 0.25 THEN 'Hard' WHEN ndvi \u003e= 0.4 THEN 'Green' ELSE 'Mixed' END AS ground\nFROM 'http://feeds/datasets/hk-sky-heat/pixels.parquet' WHERE svf_street IS NOT NULL",
+                  "refId": "pixels"
+                },
+                "type": "datasource"
+              }
+            },
+            "version": "v0"
+          },
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "includeAll": false,
+          "multi": false,
+          "name": "instants",
+          "options": [],
+          "query": {
+            "datasource": {
+              "name": "duckdbwasm"
+            },
+            "group": "ubica-chaski-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "kind": "dataset",
+              "name": "instants",
+              "refId": "instants",
+              "source": {
+                "datasource": {
+                  "type": "motherduck-duckdb-datasource",
+                  "uid": "duckdb"
+                },
+                "query": {
+                  "datasource": {
+                    "type": "motherduck-duckdb-datasource",
+                    "uid": "duckdb"
+                  },
+                  "editorMode": "code",
+                  "format": 1,
+                  "rawQuery": true,
+                  "rawSql": "-- Server side: the instants the shade is computed for, 30 September 2026 (datasets/hk-sky-heat/svf.py): every hour from\n-- 07:00 to 17:00 Hong Kong time, and 10:52, when Landsat 8 passed. time in UTC; hhmm local, as the files name them.\nSELECT timezone('UTC', CAST(time AS TIMESTAMPTZ)) AS time, lpad(hour(local)::VARCHAR, 2, '0') || lpad(minute(local)::VARCHAR, 2, '0') AS hhmm,\n       lpad(hour(local)::VARCHAR, 2, '0') || ':' || lpad(minute(local)::VARCHAR, 2, '0') AS local, round(altitude_deg, 1) AS sun_alt,\n       round(azimuth_deg) AS sun_az, round(100 * street_shade, 1) AS street_shade\nFROM 'http://feeds/datasets/hk-sky-heat/instants.parquet'",
+                  "refId": "instants"
+                },
+                "type": "datasource"
+              }
+            },
+            "version": "v0"
+          },
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      }
+    ]
+  }
+}
