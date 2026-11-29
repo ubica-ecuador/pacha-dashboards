@@ -9,3 +9,7 @@ datasets/*/*/*.pnts
 datasets/*/*/tileset.json
 # CityJSON a build writes for the City Model layer (datasets/<name>/cityjson/).
 datasets/*/cityjson/
+# Python caches of dataset builds.
+__pycache__/
+# A build's own JSON notes (sun.json, lst.json), beside its Parquet.
+datasets/hk-sky-heat/*.json
