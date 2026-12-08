@@ -50,6 +50,9 @@ New dashboards are made here, not in Pacha.
   stack's URL) from `../lib/pacha.mjs`. Run with `npm run test:stack` (it sets
   `PACHA_DIR=../pacha`).
 
+- **A dashboard for the grafana.com gallery:** `grafana-com/`, classic JSON on Infinity or
+  TestData only, not synced; see [grafana-com/README.md](grafana-com/README.md).
+
 A change to the stack itself (an image, a plugin, a datasource, the gateway's own server)
 belongs in Pacha.
 
