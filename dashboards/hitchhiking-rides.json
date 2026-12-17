@@ -1,0 +1,1961 @@
+{
+  "apiVersion": "dashboard.grafana.app/v2",
+  "kind": "Dashboard",
+  "metadata": {
+    "name": "hitchhiking-rides"
+  },
+  "spec": {
+    "annotations": [
+      {
+        "kind": "AnnotationQuery",
+        "spec": {
+          "builtIn": true,
+          "enable": true,
+          "hide": true,
+          "iconColor": "rgba(0, 211, 255, 1)",
+          "name": "Annotations \u0026 Alerts",
+          "query": {
+            "datasource": {
+              "name": "-- Grafana --"
+            },
+            "group": "grafana",
+            "kind": "DataQuery",
+            "spec": {},
+            "version": "v0"
+          }
+        }
+      }
+    ],
+    "cursorSync": "Off",
+    "description": "Where hitchhiking works: 86,800 rides logged by hitchhikers since 2005, each spot coloured by how long they waited, with the rating they gave it, how they asked and what they wrote. A five-star spot took 10 minutes, a one-star one 100.",
+    "editable": true,
+    "elements": {
+      "panel-about": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 13,
+          "links": [],
+          "title": "About the data",
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false,
+                  "showMiniMap": false
+                },
+                "content": "**The data.** The [Hitchhiking Rides Dataset](https://huggingface.co/datasets/Hitchwiki/hitchhiking-rides-dataset) (Till Wenke and Hitchwiki, [paper](https://arxiv.org/abs/2506.21946)), updated weekly on Hugging Face: 86,800 rides logged by hitchhikers on hitchwiki.org (2010–2026), hitchmap.com (2022–2026), liftershalte.info (2005–2008), maps.hitchwiki.org (2026) and triphopping.com. Each ride is a spot where someone stood, its rating from 1 to 5, and often how long they waited, how they asked and where the ride took them. It is what hitchhikers chose to log, mostly in Europe, not a survey: read it as what the people who log rides found. The rides' time is when the car left where they said so, otherwise when the ride was logged; 7,241 rides from liftershalte.info carry no date, and 7 dates before 2005 are taken as typing slips: those 7,248 rides stay out of the timeline and of the dated count. Waits over a day (typing slips) are left out. Licence: [ODbL](https://opendatacommons.org/licenses/odbl/) (hitchmap.com), the hitchwiki.org part [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).\n\n**How it was made.** `datasets/hitchhiking/build.sh` in [pacha-dashboards](https://github.com/ubica-ecuador/pacha-dashboards) takes the latest version, reads the rides' JSON stops and signals, and names each spot's country with Natural Earth's 1:50m countries (a spot on a coast its outline leaves at sea takes the nearest country within 50 km). The server reads that file once; your browser (Chaski) holds the rides, and the charts, the table and the map filter each other there.",
+                "mode": "markdown"
+              }
+            },
+            "version": "13.3.0"
+          }
+        }
+      },
+      "panel-count": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 2,
+          "links": [],
+          "title": "Dated rides in view",
+          "vizConfig": {
+            "group": "ubica-chaski-mosaic-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "preaggregate": true,
+                "reads": "",
+                "spec": "params:\n  rideFilters: { select: crossfilter }\nplot:\n  - mark: text\n    data: { from: rides, filterBy: $rideFilters }\n    text: { count: }\n    frameAnchor: middle\n    fill: currentColor\n    fontSize: 40\n    fontWeight: 500\nxAxis: null\nyAxis: null\nmargin: 0\n",
+                "variables": ""
+              }
+            },
+            "version": "2.5.0"
+          }
+        }
+      },
+      "panel-countries": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "-- Countries with at least 100 waits among the rides in view, by median wait.\nSELECT country AS \"Country\", count(*)::DOUBLE AS \"Rides\",\n       median(wait_min) AS \"Median wait\",\n       100.0 * count(*) FILTER (WHERE wait_min \u003c= 15) / count(wait_min) AS \"Within 15 min\",\n       avg(rating) AS \"Rating\"\nFROM $rides\nWHERE $__crossfilter($rideFilters)\nGROUP BY country\nHAVING count(wait_min) \u003e= 100\nORDER BY \"Median wait\", \"Rides\" DESC"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Countries with at least 100 waits logged among the rides the other panels keep, the fastest first. A country is the one the spot stands in (Natural Earth's 1:50m outlines).",
+          "id": 10,
+          "links": [],
+          "title": "Countries with 100+ waits, fastest first",
+          "vizConfig": {
+            "group": "table",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": false,
+                    "minWidth": 40
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Median wait"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "m"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      },
+                      {
+                        "id": "custom.cellOptions",
+                        "value": {
+                          "type": "color-text"
+                        }
+                      },
+                      {
+                        "id": "color",
+                        "value": {
+                          "mode": "continuous-GrYlRd"
+                        }
+                      },
+                      {
+                        "id": "min",
+                        "value": 5
+                      },
+                      {
+                        "id": "max",
+                        "value": 60
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Within 15 min"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "percent"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Rating"
+                    },
+                    "properties": [
+                      {
+                        "id": "decimals",
+                        "value": 1
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Rides"
+                    },
+                    "properties": [
+                      {
+                        "id": "unit",
+                        "value": "short"
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "cellHeight": "sm",
+                "frameIndex": 0,
+                "showHeader": true
+              }
+            },
+            "version": "13.3.0"
+          }
+        }
+      },
+      "panel-fast": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "SELECT 100.0 * count(*) FILTER (WHERE wait_min \u003c= 15) / nullif(count(wait_min), 0) AS \"A ride within 15 min\"\nFROM $rides\nWHERE $__crossfilter($rideFilters)"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Share of the rides in view that say how long they waited and got a ride within 15 minutes.",
+          "id": 4,
+          "links": [],
+          "title": "Within 15 min",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "text",
+                    "mode": "fixed"
+                  },
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "percent"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value",
+                "wideLayout": true
+              }
+            },
+            "version": "13.3.0"
+          }
+        }
+      },
+      "panel-headline": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 5,
+          "links": [],
+          "title": "Headline",
+          "vizConfig": {
+            "group": "text",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "code": {
+                  "language": "plaintext",
+                  "showLineNumbers": false,
+                  "showMiniMap": false
+                },
+                "content": "## The rating is the wait\n\nHitchhikers rate a spot by how fast it works. A five-star spot took a median of **10 minutes**, a one-star spot **100**.\n\n**Where the thumb works.** Among countries with at least 300 waits logged, Albania is the fastest (a median of 10 minutes), then Belgium, the Netherlands and Georgia (13). Spain, Croatia, Austria, Greece and the United States are the slowest (30).\n\n**Also:** Europe holds 83 % of the rides, and the pandemic shows: 246 rides in 2020–21 against 4,471 in 2022–23.\n\n*Brush a chart, click a way of asking or draw on the map: every panel follows.*",
+                "mode": "markdown"
+              }
+            },
+            "version": "13.3.0"
+          }
+        }
+      },
+      "panel-hour": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 11,
+          "links": [],
+          "subtitle": "Rides that say when they left; brush hours",
+          "title": "When the ride left",
+          "vizConfig": {
+            "group": "ubica-chaski-mosaic-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "preaggregate": true,
+                "reads": "",
+                "spec": "# Only rides whose hitchhiker gave the time the car left (about 14,000), from the dataset departures.\nparams:\n  rideFilters: { select: crossfilter }\nplot:\n  - mark: rectY\n    data: { from: departures, filterBy: $rideFilters }\n    x: { bin: hour, step: 1 }\n    y: { count: }\n    fill: '#8AB8FF'\n    inset: 0.5\n  - select: intervalX\n    as: $rideFilters\nxDomain: [0, 24]\nxTickFormat: d\nyGrid: true\nxLabel: hour of the day, as logged (local) →\nyLabel: null\nmarginLeft: 48\nmarginBottom: 32\n",
+                "variables": "- param: rideFilters\n  column: hour\n  from: h_lo\n  to: h_hi\n"
+              }
+            },
+            "version": "2.5.0"
+          }
+        }
+      },
+      "panel-latest": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "SELECT strftime(max(time), '%-d %B %Y') AS \"Latest ride\" FROM $rides"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "The latest ride in this instance's copy of the dataset. The copy is as recent as the last run of datasets/hitchhiking/build.sh.",
+          "id": 14,
+          "links": [],
+          "title": "Latest ride in the data",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "text",
+                    "mode": "fixed"
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "string"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "/.*/",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value",
+                "wideLayout": true
+              }
+            },
+            "version": "13.3.0"
+          }
+        }
+      },
+      "panel-map": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "SELECT id, time, latitude, longitude, wait_min, wait_c, rating, method, hour, country, comment\nFROM $rides"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "H3 cells that refine as you zoom, each coloured by the median wait of the rides that started in it, in six classes from the quickest (green) to the slowest (red): the legend gives their minutes. From zoom 10 each ride is a dot on its cell, coloured by its own wait (grey when it does not say). Draw a rectangle or polygon with the map's draw tool to keep only the rides inside it.",
+          "id": 6,
+          "links": [],
+          "title": "Where the thumb works",
+          "vizConfig": {
+            "group": "ubica-keplergl-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  }
+                },
+                "overrides": []
+              },
+              "options": {
+                "areaVariable": "rideArea",
+                "basemap": "openfreemap-fiord",
+                "clickArea": false,
+                "clickAreaSizeMetres": 6000,
+                "clickConfirm": false,
+                "dimUnselected": false,
+                "flowRenderMode": "straight",
+                "followGrafanaTheme": true,
+                "haloStyle": "auto",
+                "hoverMaxAgeSeconds": 60,
+                "hoverPublishSpike": false,
+                "hoverSync": false,
+                "mapConfig": {
+                  "config": {
+                    "mapState": {
+                      "bearing": 0,
+                      "dragRotate": false,
+                      "isSplit": false,
+                      "latitude": 38,
+                      "longitude": 8,
+                      "mapViewMode": "MODE_2D",
+                      "pitch": 0,
+                      "zoom": 2.4
+                    },
+                    "mapStyle": {
+                      "styleType": "openfreemap-fiord",
+                      "topLayerGroups": {
+                        "label": true
+                      },
+                      "visibleLayerGroups": {
+                        "border": true,
+                        "building": false,
+                        "label": true,
+                        "land": true,
+                        "road": true,
+                        "water": true
+                      }
+                    },
+                    "uiState": {
+                      "locale": "en",
+                      "mapControls": {
+                        "chart": {
+                          "active": false
+                        },
+                        "mapLegend": {
+                          "active": true,
+                          "show": true
+                        }
+                      }
+                    },
+                    "visState": {
+                      "filters": [],
+                      "interactionConfig": {
+                        "tooltip": {
+                          "compareMode": false,
+                          "compareType": "absolute",
+                          "enabled": true,
+                          "fieldsToShow": {
+                            "grafana-A": [
+                              {
+                                "format": null,
+                                "name": "wait_min"
+                              },
+                              {
+                                "format": null,
+                                "name": "rating"
+                              }
+                            ]
+                          }
+                        },
+                        "zoomOpacity": {
+                          "controllers": [
+                            {
+                              "id": "spots",
+                              "layerIds": [
+                                "spots",
+                                "spots-all"
+                              ],
+                              "stops": {
+                                "appear": 10,
+                                "fade": 24,
+                                "full": 11.5,
+                                "gone": 24
+                              }
+                            }
+                          ],
+                          "enabled": true
+                        }
+                      },
+                      "layerBlending": "normal",
+                      "layerOrder": [
+                        "spots",
+                        "spots-all",
+                        "cells"
+                      ],
+                      "layers": [
+                        {
+                          "config": {
+                            "color": [
+                              138,
+                              184,
+                              255
+                            ],
+                            "columnMode": "points",
+                            "columns": {
+                              "lat": "latitude",
+                              "lng": "longitude"
+                            },
+                            "dataId": "grafana-A",
+                            "hidden": false,
+                            "highlightColor": [
+                              252,
+                              242,
+                              26,
+                              255
+                            ],
+                            "isVisible": true,
+                            "label": "Spots (a ride each)",
+                            "textLabel": [
+                              {
+                                "alignment": "center",
+                                "anchor": "start",
+                                "background": false,
+                                "backgroundColor": [
+                                  0,
+                                  0,
+                                  200,
+                                  255
+                                ],
+                                "collisionEnabled": false,
+                                "color": [
+                                  255,
+                                  255,
+                                  255
+                                ],
+                                "offset": [
+                                  0,
+                                  0
+                                ],
+                                "outlineColor": [
+                                  255,
+                                  0,
+                                  0,
+                                  255
+                                ],
+                                "outlineWidth": 0,
+                                "size": 18,
+                                "weight": 400
+                              }
+                            ],
+                            "visConfig": {
+                              "allowHover": true,
+                              "billboard": false,
+                              "colorRange": {
+                                "category": "ColorBrewer",
+                                "colors": [
+                                  "#1A9850",
+                                  "#91CF60",
+                                  "#D9EF8B",
+                                  "#FEE08B",
+                                  "#FC8D59",
+                                  "#D73027"
+                                ],
+                                "name": "ColorBrewer RdYlGn-6 reversed",
+                                "reversed": true,
+                                "type": "diverging"
+                              },
+                              "filled": true,
+                              "fixedRadius": false,
+                              "opacity": 0.95,
+                              "outline": true,
+                              "radius": 16,
+                              "radiusRange": [
+                                0,
+                                50
+                              ],
+                              "showHighlightColor": true,
+                              "strokeColor": [
+                                40,
+                                44,
+                                60
+                              ],
+                              "strokeColorRange": {
+                                "category": "ColorBrewer",
+                                "colors": [
+                                  "#1A9850",
+                                  "#91CF60",
+                                  "#D9EF8B",
+                                  "#FEE08B",
+                                  "#FC8D59",
+                                  "#D73027"
+                                ],
+                                "name": "ColorBrewer RdYlGn-6 reversed",
+                                "reversed": true,
+                                "type": "diverging"
+                              },
+                              "thickness": 1
+                            }
+                          },
+                          "id": "spots",
+                          "type": "point",
+                          "visualChannels": {
+                            "colorField": {
+                              "name": "wait_min",
+                              "type": "real"
+                            },
+                            "colorScale": "quantile",
+                            "sizeScale": "linear"
+                          }
+                        },
+                        {
+                          "config": {
+                            "color": [
+                              170,
+                              176,
+                              190
+                            ],
+                            "columnMode": "points",
+                            "columns": {
+                              "lat": "latitude",
+                              "lng": "longitude"
+                            },
+                            "dataId": "grafana-A",
+                            "hidden": false,
+                            "highlightColor": [
+                              252,
+                              242,
+                              26,
+                              255
+                            ],
+                            "isVisible": true,
+                            "label": "Spots that do not say the wait",
+                            "textLabel": [
+                              {
+                                "alignment": "center",
+                                "anchor": "start",
+                                "background": false,
+                                "backgroundColor": [
+                                  0,
+                                  0,
+                                  200,
+                                  255
+                                ],
+                                "collisionEnabled": false,
+                                "color": [
+                                  255,
+                                  255,
+                                  255
+                                ],
+                                "offset": [
+                                  0,
+                                  0
+                                ],
+                                "outlineColor": [
+                                  255,
+                                  0,
+                                  0,
+                                  255
+                                ],
+                                "outlineWidth": 0,
+                                "size": 18,
+                                "weight": 400
+                              }
+                            ],
+                            "visConfig": {
+                              "allowHover": true,
+                              "billboard": false,
+                              "filled": true,
+                              "fixedRadius": false,
+                              "opacity": 0.9,
+                              "outline": true,
+                              "radius": 14,
+                              "radiusRange": [
+                                0,
+                                50
+                              ],
+                              "showHighlightColor": true,
+                              "strokeColor": [
+                                40,
+                                44,
+                                60
+                              ],
+                              "thickness": 1
+                            }
+                          },
+                          "id": "spots-all",
+                          "type": "point",
+                          "visualChannels": {
+                            "colorScale": "quantile",
+                            "sizeScale": "linear",
+                            "strokeColorScale": "quantile"
+                          }
+                        },
+                        {
+                          "config": {
+                            "color": [
+                              115,
+                              191,
+                              105
+                            ],
+                            "columnMode": "points",
+                            "columns": {
+                              "lat": "latitude",
+                              "lng": "longitude"
+                            },
+                            "dataId": "grafana-A",
+                            "hidden": false,
+                            "highlightColor": [
+                              252,
+                              242,
+                              26,
+                              255
+                            ],
+                            "isVisible": true,
+                            "label": "Median wait per cell (minutes)",
+                            "textLabel": [
+                              {
+                                "alignment": "center",
+                                "anchor": "start",
+                                "background": false,
+                                "backgroundColor": [
+                                  0,
+                                  0,
+                                  200,
+                                  255
+                                ],
+                                "collisionEnabled": false,
+                                "color": [
+                                  255,
+                                  255,
+                                  255
+                                ],
+                                "offset": [
+                                  0,
+                                  0
+                                ],
+                                "outlineColor": [
+                                  255,
+                                  0,
+                                  0,
+                                  255
+                                ],
+                                "outlineWidth": 0,
+                                "size": 18,
+                                "weight": 400
+                              }
+                            ],
+                            "visConfig": {
+                              "cellDensity": false,
+                              "cellPixels": 28,
+                              "cellSystem": "h3",
+                              "cellTransition": 400,
+                              "colorAggregation": "median",
+                              "colorRange": {
+                                "category": "ColorBrewer",
+                                "colors": [
+                                  "#1A9850",
+                                  "#91CF60",
+                                  "#D9EF8B",
+                                  "#FEE08B",
+                                  "#FC8D59",
+                                  "#D73027"
+                                ],
+                                "name": "ColorBrewer RdYlGn-6 reversed",
+                                "reversed": true,
+                                "type": "diverging"
+                              },
+                              "coverage": 0.9,
+                              "elevationPercentile": [
+                                0,
+                                100
+                              ],
+                              "elevationScale": 5,
+                              "enable3d": false,
+                              "enableElevationZoomFactor": true,
+                              "fixedHeight": false,
+                              "opacity": 0.8,
+                              "percentile": [
+                                0,
+                                100
+                              ],
+                              "resolution": 8,
+                              "sizeAggregation": "count",
+                              "sizeRange": [
+                                0,
+                                500
+                              ],
+                              "worldUnitSize": 28
+                            }
+                          },
+                          "id": "cells",
+                          "type": "cells",
+                          "visualChannels": {
+                            "colorField": {
+                              "name": "wait_min",
+                              "type": "real"
+                            },
+                            "colorScale": "quantile",
+                            "sizeScale": "linear"
+                          }
+                        }
+                      ],
+                      "splitMaps": []
+                    }
+                  },
+                  "version": "v1"
+                },
+                "mosaicArea": true,
+                "mosaicColumns": "longitude, latitude",
+                "mosaicSelection": "rideFilters",
+                "mosaicViewport": false,
+                "peerTimeSync": false,
+                "publishIntervalMs": 1500,
+                "publishWhilePlaying": false,
+                "rasterBands": "",
+                "rasterColormap": "",
+                "rasterPainted": false,
+                "showSidePanel": false,
+                "timeSync": "off",
+                "tripLayerMode": "table"
+              }
+            },
+            "version": "1.5.0"
+          }
+        }
+      },
+      "panel-median": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "SELECT median(wait_min) AS \"Median wait\"\nFROM $rides\nWHERE $__crossfilter($rideFilters)"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "Half the rides in view that say how long they waited took this long or less.",
+          "id": 3,
+          "links": [],
+          "title": "Median wait",
+          "vizConfig": {
+            "group": "stat",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "color": {
+                    "fixedColor": "text",
+                    "mode": "fixed"
+                  },
+                  "decimals": 0,
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  },
+                  "unit": "m"
+                },
+                "overrides": []
+              },
+              "options": {
+                "colorMode": "none",
+                "graphMode": "none",
+                "justifyMode": "auto",
+                "orientation": "auto",
+                "percentChangeColorMode": "standard",
+                "reduceOptions": {
+                  "calcs": [
+                    "lastNotNull"
+                  ],
+                  "fields": "",
+                  "values": false
+                },
+                "showPercentChange": false,
+                "textMode": "value",
+                "wideLayout": true
+              }
+            },
+            "version": "13.3.0"
+          }
+        }
+      },
+      "panel-method": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 9,
+          "links": [],
+          "subtitle": "Click a way to keep it",
+          "title": "How they asked",
+          "vizConfig": {
+            "group": "ubica-chaski-mosaic-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "preaggregate": true,
+                "reads": "",
+                "spec": "# Rides that say how the hitchhiker asked (about 20,000), from the dataset asked.\nparams:\n  rideFilters: { select: crossfilter }\nplot:\n  - mark: barX\n    data: { from: asked, filterBy: $rideFilters }\n    x: { count: }\n    y: method\n    fill: '#B877D9'\n    inset: 1\n  - select: toggleY\n    as: $rideFilters\nyDomain: [sign, thumb, asking, several, unsolicited]\nxGrid: true\nxLabel: rides →\nyLabel: null\nmarginLeft: 64\nmarginBottom: 32\n",
+                "variables": "- param: rideFilters\n  column: method\n  variable: method\n"
+              }
+            },
+            "version": "2.5.0"
+          }
+        }
+      },
+      "panel-notes": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "hidden": false,
+                    "query": {
+                      "datasource": {
+                        "name": "duckdbwasm"
+                      },
+                      "group": "ubica-chaski-datasource",
+                      "kind": "DataQuery",
+                      "spec": {
+                        "rawSql": "-- The latest comments among the rides in view.\nSELECT strftime(time, '%Y-%m-%d') AS \"Date\", country AS \"Country\", wait_min AS \"Wait\",\n       rating AS \"Rating\", comment AS \"What they wrote\"\nFROM $rides\nWHERE $__crossfilter($rideFilters) AND comment IS NOT NULL\nORDER BY time DESC NULLS LAST\nLIMIT 300"
+                      },
+                      "version": "v0"
+                    },
+                    "refId": "A"
+                  }
+                }
+              ],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "The 300 latest comments the hitchhikers left on the rides the other panels keep, newest first, as they wrote them (in many languages; cut at 400 characters).",
+          "id": 12,
+          "links": [],
+          "title": "From the roadside",
+          "vizConfig": {
+            "group": "table",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {
+                  "custom": {
+                    "align": "auto",
+                    "cellOptions": {
+                      "type": "auto"
+                    },
+                    "footer": {
+                      "reducers": []
+                    },
+                    "inspect": true,
+                    "minWidth": 40
+                  },
+                  "thresholds": {
+                    "mode": "absolute",
+                    "steps": [
+                      {
+                        "color": "green",
+                        "value": 0
+                      },
+                      {
+                        "color": "red",
+                        "value": 80
+                      }
+                    ]
+                  }
+                },
+                "overrides": [
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Date"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 100
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Country"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 140
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Wait"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 70
+                      },
+                      {
+                        "id": "unit",
+                        "value": "m"
+                      },
+                      {
+                        "id": "decimals",
+                        "value": 0
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "Rating"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.width",
+                        "value": 70
+                      }
+                    ]
+                  },
+                  {
+                    "matcher": {
+                      "id": "byName",
+                      "options": "What they wrote"
+                    },
+                    "properties": [
+                      {
+                        "id": "custom.wrapText",
+                        "value": true
+                      }
+                    ]
+                  }
+                ]
+              },
+              "options": {
+                "cellHeight": "md",
+                "frameIndex": 0,
+                "showHeader": true
+              }
+            },
+            "version": "13.3.0"
+          }
+        }
+      },
+      "panel-rating": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 8,
+          "links": [],
+          "subtitle": "Brush stars to see where they were given",
+          "title": "The rating they gave the spot",
+          "vizConfig": {
+            "group": "ubica-chaski-mosaic-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "preaggregate": true,
+                "reads": "",
+                "spec": "params:\n  rideFilters: { select: crossfilter }\nplot:\n  - mark: rectY\n    data: { from: rides, filterBy: $rideFilters }\n    x: { bin: rating, step: 1 }\n    y: { count: }\n    fill: '#FADE2A'\n    inset: 2\n  - select: intervalX\n    as: $rideFilters\nxDomain: [1, 6]\nxTicks: [1, 2, 3, 4, 5]\nxTickFormat: d\nyGrid: true\nxLabel: 1 = bad spot, 5 = great spot →\nyLabel: null\nmarginLeft: 48\nmarginBottom: 32\n",
+                "variables": "- param: rideFilters\n  column: rating\n  from: r_lo\n  to: r_hi\n"
+              }
+            },
+            "version": "2.5.0"
+          }
+        }
+      },
+      "panel-timeline": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 1,
+          "links": [],
+          "title": "Timeline",
+          "vizConfig": {
+            "group": "ubica-chaski-filters-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "bins": 120,
+                "filters": "rideFilters",
+                "layout": "timeline",
+                "maxValues": 8,
+                "noun": "rides",
+                "playMode": "slide",
+                "playMotion": "smooth",
+                "selection": "",
+                "stepMs": 800,
+                "timeColumn": "time",
+                "timeline": "time"
+              }
+            },
+            "version": "2.5.0"
+          }
+        }
+      },
+      "panel-wait": {
+        "kind": "Panel",
+        "spec": {
+          "data": {
+            "kind": "QueryGroup",
+            "spec": {
+              "queries": [],
+              "queryOptions": {},
+              "transformations": []
+            }
+          },
+          "description": "",
+          "id": 7,
+          "links": [],
+          "subtitle": "Brush a range of minutes",
+          "title": "How long they waited",
+          "vizConfig": {
+            "group": "ubica-chaski-mosaic-panel",
+            "kind": "VizConfig",
+            "spec": {
+              "fieldConfig": {
+                "defaults": {},
+                "overrides": []
+              },
+              "options": {
+                "preaggregate": true,
+                "reads": "",
+                "spec": "# Rides that say how long the hitchhiker waited (about 54,000), from the dataset waited.\nparams:\n  rideFilters: { select: crossfilter }\nplot:\n  - mark: rectY\n    data: { from: waited, filterBy: $rideFilters }\n    x: { bin: wait_c, step: 5 }\n    y: { count: }\n    fill: '#73BF69'\n    inset: 0.5\n  - select: intervalX\n    as: $rideFilters\nxDomain: [0, 185]\nyGrid: true\nxLabel: minutes waiting (the last bar is 3 hours or more) →\nyLabel: null\nmarginLeft: 48\nmarginBottom: 32\n",
+                "variables": "- param: rideFilters\n  column: wait_c\n  from: w_lo\n  to: w_hi\n"
+              }
+            },
+            "version": "2.5.0"
+          }
+        }
+      }
+    },
+    "layout": {
+      "kind": "GridLayout",
+      "spec": {
+        "items": [
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-timeline"
+              },
+              "height": 5,
+              "width": 24,
+              "x": 0,
+              "y": 0
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-map"
+              },
+              "height": 18,
+              "width": 16,
+              "x": 0,
+              "y": 5
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-count"
+              },
+              "height": 4,
+              "width": 8,
+              "x": 16,
+              "y": 5
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-median"
+              },
+              "height": 4,
+              "width": 4,
+              "x": 16,
+              "y": 9
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-fast"
+              },
+              "height": 4,
+              "width": 4,
+              "x": 20,
+              "y": 9
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-headline"
+              },
+              "height": 10,
+              "width": 8,
+              "x": 16,
+              "y": 13
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-wait"
+              },
+              "height": 9,
+              "width": 10,
+              "x": 0,
+              "y": 23
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-rating"
+              },
+              "height": 9,
+              "width": 7,
+              "x": 10,
+              "y": 23
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-method"
+              },
+              "height": 9,
+              "width": 7,
+              "x": 17,
+              "y": 23
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-countries"
+              },
+              "height": 11,
+              "width": 12,
+              "x": 0,
+              "y": 32
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-hour"
+              },
+              "height": 11,
+              "width": 12,
+              "x": 12,
+              "y": 32
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-notes"
+              },
+              "height": 11,
+              "width": 24,
+              "x": 0,
+              "y": 43
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-about"
+              },
+              "height": 10,
+              "width": 18,
+              "x": 0,
+              "y": 54
+            }
+          },
+          {
+            "kind": "GridLayoutItem",
+            "spec": {
+              "element": {
+                "kind": "ElementReference",
+                "name": "panel-latest"
+              },
+              "height": 10,
+              "width": 6,
+              "x": 18,
+              "y": 54
+            }
+          }
+        ]
+      }
+    },
+    "links": [],
+    "liveNow": false,
+    "preload": false,
+    "tags": [
+      "chaski",
+      "duckdb",
+      "kepler",
+      "mobility",
+      "mosaic"
+    ],
+    "timeSettings": {
+      "autoRefresh": "",
+      "autoRefreshIntervals": [
+        "5s",
+        "10s",
+        "30s",
+        "1m",
+        "5m",
+        "15m",
+        "30m",
+        "1h",
+        "2h",
+        "1d"
+      ],
+      "fiscalYearStartMonth": 0,
+      "from": "2005-01-01T00:00:00.000Z",
+      "hideTimepicker": true,
+      "timezone": "utc",
+      "to": "2026-12-31T23:59:59.000Z"
+    },
+    "title": "Hitchhiking — where the thumb works",
+    "variables": [
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "definition": "",
+          "hide": "hideVariable",
+          "includeAll": false,
+          "multi": false,
+          "name": "rides",
+          "options": [],
+          "query": {
+            "datasource": {
+              "name": "duckdbwasm"
+            },
+            "group": "ubica-chaski-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "kind": "dataset",
+              "name": "rides",
+              "refId": "rides",
+              "source": {
+                "datasource": {
+                  "type": "motherduck-duckdb-datasource",
+                  "uid": "duckdb"
+                },
+                "query": {
+                  "datasource": {
+                    "type": "motherduck-duckdb-datasource",
+                    "uid": "duckdb"
+                  },
+                  "editorMode": "code",
+                  "format": 1,
+                  "rawQuery": true,
+                  "rawSql": "-- Server side: one row per ride, as datasets/hitchhiking/build.sh writes them from the Hitchhiking\n-- Rides Dataset (Hitchwiki, Hugging Face). wait_c caps the wait at 180 minutes for the histogram\n-- (least() alone would turn a missing wait into 180);\n-- hour is the hour the ride left, only where the hitchhiker said so (time is then the departure).\nSELECT id, time, latitude, longitude,\n       wait_min, CASE WHEN wait_min IS NOT NULL THEN least(wait_min, 180) END AS wait_c,\n       rating, method, gave_up,\n       CASE WHEN time_is_departure THEN hour(time) END AS hour,\n       ride_km, country, continent, source, comment\nFROM 'http://feeds/datasets/hitchhiking/rides.parquet'",
+                  "refId": "rides"
+                },
+                "type": "datasource"
+              }
+            },
+            "version": "v0"
+          },
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "definition": "",
+          "hide": "hideVariable",
+          "includeAll": false,
+          "multi": false,
+          "name": "departures",
+          "options": [],
+          "query": {
+            "datasource": {
+              "name": "duckdbwasm"
+            },
+            "group": "ubica-chaski-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "kind": "dataset",
+              "name": "departures",
+              "refId": "departures",
+              "source": {
+                "sql": "-- The rides that say when the car left, for the hour chart: a Mosaic plot's scale\n-- would count the others too. Every column a clause of the selection names is kept.\nSELECT id, time, latitude, longitude, wait_c, rating, method, hour FROM $rides WHERE hour IS NOT NULL",
+                "type": "sql"
+              }
+            },
+            "version": "v0"
+          },
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "definition": "",
+          "hide": "hideVariable",
+          "includeAll": false,
+          "multi": false,
+          "name": "waited",
+          "options": [],
+          "query": {
+            "datasource": {
+              "name": "duckdbwasm"
+            },
+            "group": "ubica-chaski-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "kind": "dataset",
+              "name": "waited",
+              "refId": "waited",
+              "source": {
+                "sql": "-- The rides that say how long the hitchhiker waited, for the wait histogram (same reason).\nSELECT id, time, latitude, longitude, wait_c, rating, method, hour FROM $rides WHERE wait_c IS NOT NULL",
+                "type": "sql"
+              }
+            },
+            "version": "v0"
+          },
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "definition": "",
+          "hide": "hideVariable",
+          "includeAll": false,
+          "multi": false,
+          "name": "asked",
+          "options": [],
+          "query": {
+            "datasource": {
+              "name": "duckdbwasm"
+            },
+            "group": "ubica-chaski-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "kind": "dataset",
+              "name": "asked",
+              "refId": "asked",
+              "source": {
+                "sql": "-- The rides that say how the hitchhiker asked, for the method chart (same reason).\nSELECT id, time, latitude, longitude, wait_c, rating, method, hour FROM $rides WHERE method \u003c\u003e 'not said'",
+                "type": "sql"
+              }
+            },
+            "version": "v0"
+          },
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "tFrom",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "tTo",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "w_lo",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "w_hi",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "r_lo",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "r_hi",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "h_lo",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "h_hi",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "method",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "TextVariable",
+        "spec": {
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "hide": "hideVariable",
+          "name": "rideArea",
+          "query": "",
+          "skipUrlSync": false
+        }
+      },
+      {
+        "kind": "QueryVariable",
+        "spec": {
+          "allowCustomValue": true,
+          "current": {
+            "text": "",
+            "value": ""
+          },
+          "definition": "",
+          "hide": "hideVariable",
+          "includeAll": false,
+          "multi": false,
+          "name": "rideFilters",
+          "options": [],
+          "query": {
+            "datasource": {
+              "name": "duckdbwasm"
+            },
+            "group": "ubica-chaski-datasource",
+            "kind": "DataQuery",
+            "spec": {
+              "dataset": "$rides",
+              "filters": [
+                {
+                  "as": "time",
+                  "column": "time",
+                  "from": "$tFrom",
+                  "label": "Date",
+                  "name": "time",
+                  "to": "$tTo",
+                  "type": "range",
+                  "upper": "closed"
+                },
+                {
+                  "column": "wait_c",
+                  "from": "$w_lo",
+                  "label": "Wait (minutes)",
+                  "name": "wait",
+                  "to": "$w_hi",
+                  "type": "range"
+                },
+                {
+                  "column": "rating",
+                  "from": "$r_lo",
+                  "label": "Rating",
+                  "name": "rating",
+                  "to": "$r_hi",
+                  "type": "range"
+                },
+                {
+                  "column": "hour",
+                  "from": "$h_lo",
+                  "label": "Hour the ride left",
+                  "name": "hour",
+                  "to": "$h_hi",
+                  "type": "range"
+                },
+                {
+                  "column": "method",
+                  "label": "How they asked",
+                  "name": "method",
+                  "type": "in",
+                  "variable": "$method"
+                },
+                {
+                  "label": "Drawn area",
+                  "lat": "latitude",
+                  "lng": "longitude",
+                  "name": "area",
+                  "type": "area",
+                  "variable": "$rideArea"
+                }
+              ],
+              "kind": "filters",
+              "refId": "rideFilters"
+            },
+            "version": "v0"
+          },
+          "refresh": "onDashboardLoad",
+          "regex": "",
+          "regexApplyTo": "value",
+          "skipUrlSync": true,
+          "sort": "disabled"
+        }
+      }
+    ]
+  }
+}
